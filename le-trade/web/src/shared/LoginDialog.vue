@@ -2,8 +2,25 @@
 // Sign-in with the LocalExile account (server: api/auth.ts): account or character name and the password the game
 // client uses. Signed in, it shows the account's characters to switch between, and Log out. A character in game on
 // this computer signs in by itself (auto login), so this dialog is for other computers and for switching.
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { login, loginClosed, logout, session, useProfile } from './session'
+import { BI_MODE, ZH_MODE } from '../cn/lang'
+
+/** Bilingual labels are built here because this dialog draws its own text. */
+const L = (zh: string, en: string) => (ZH_MODE ? (BI_MODE ? `${zh}[${en.toUpperCase()}]` : zh) : en)
+const T = computed(() => ({
+  title: L(session.account ? '你的账号' : '登录', session.account ? 'Your account' : 'Log in'),
+  text: L('用你的 LocalExile 账号，就是登录游戏用的那个。', 'Use your LocalExile account, the one you log in to the game with.'),
+  name: L('账号或角色名', 'Account or character name'),
+  pass: L('密码', 'Password'),
+  cancel: L('取消', 'Cancel'),
+  close: L('关闭', 'Close'),
+  logout: L('登出', 'Log out'),
+  tradeAs: L('交易身份', 'Trade as'),
+  checking: L('检查中…', 'Checking…'),
+  loggedIn: L('已登录为', 'Logged in as'),
+  fromGame: L('（你的角色正在这台电脑上游戏）', '(your character is in game on this computer)'),
+}))
 
 const name = ref(session.profile || '')
 const password = ref('')
@@ -24,28 +41,28 @@ onMounted(() => { void nextTick(() => first.value?.focus()) })
 <template>
   <div class="ld-backdrop" @mousedown.self="loginClosed" @keydown="key">
     <section class="ld" role="dialog" aria-modal="true" aria-labelledby="ld-title">
-      <header id="ld-title" class="ld-title">{{ session.account ? 'Your account' : 'Log in' }}</header>
+      <header id="ld-title" class="ld-title">{{ T.title }}</header>
       <div v-if="session.account" class="ld-body">
-        <p class="ld-text">Logged in as <b>{{ session.account }}</b><template v-if="session.fromGame"> (your character is in game on this computer)</template>.</p>
-        <div class="ld-label">Trade as</div>
+        <p class="ld-text">{{ T.loggedIn }} <b>{{ session.account }}</b><template v-if="session.fromGame"> {{ T.fromGame }}</template></p>
+        <div class="ld-label">{{ T.tradeAs }}</div>
         <div class="ld-profiles">
           <button v-for="p in session.profiles" :key="p" type="button" class="btn btn-small" :class="{ 'ld-on': p.toLowerCase() === session.profile.toLowerCase() }" @click="pick(p)">{{ p }}</button>
         </div>
         <div class="ld-buttons">
-          <button type="button" class="btn" @click="loginClosed">Close</button>
-          <button type="button" class="btn btn-brown" @click="logout">Log out</button>
+          <button type="button" class="btn" @click="loginClosed">{{ T.close }}</button>
+          <button type="button" class="btn btn-brown" @click="logout">{{ T.logout }}</button>
         </div>
       </div>
       <form v-else class="ld-body" @submit.prevent="submit">
-        <p class="ld-text">Use your LocalExile account, the one you log in to the game with.</p>
-        <label class="ld-label" for="ld-name">Account or character name</label>
+        <p class="ld-text">{{ T.text }}</p>
+        <label class="ld-label" for="ld-name">{{ T.name }}</label>
         <input id="ld-name" ref="first" v-model="name" class="field ld-field" autocomplete="username" maxlength="32">
-        <label class="ld-label" for="ld-pass">Password</label>
+        <label class="ld-label" for="ld-pass">{{ T.pass }}</label>
         <input id="ld-pass" v-model="password" class="field ld-field" type="password" autocomplete="current-password">
         <p v-if="error" class="ld-error" role="alert">{{ error }}</p>
         <div class="ld-buttons">
-          <button type="button" class="btn" @click="loginClosed">Cancel</button>
-          <button type="submit" class="btn btn-brown" :disabled="busy || !name.trim()">{{ busy ? 'Checking…' : 'Log in' }}</button>
+          <button type="button" class="btn" @click="loginClosed">{{ T.cancel }}</button>
+          <button type="submit" class="btn btn-brown" :disabled="busy || !name.trim()">{{ busy ? T.checking : T.title }}</button>
         </div>
       </form>
     </section>

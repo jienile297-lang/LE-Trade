@@ -14,6 +14,12 @@ export const ZH: Record<string, string> = {
   'About': '关于',
   'Market of LocalExile': 'LocalExile 市场',
   'League day:': '赛季第几天：',
+  'League day': '赛季第几天',
+  'Nerf': '削弱',
+  'Build spike': '热门构筑',
+  'Skill spike': '技能热潮',
+  'Supply flood': '供给洪水',
+  'Meta shift': '环境变化',
   'Logged in as': '已登录为',
   'Log in': '登录',
   'Log out': '登出',
@@ -434,6 +440,7 @@ export const ZH_PREFIX: [string, string][] = ([
   ['Refresh', '刷新'],
   ['Stash', '仓库'],
   ['Sort by', '排序：'],
+  ['Market news (', '市场新闻（'],
 ] as [string, string][]).sort((a, b) => b[0].length - a[0].length)
 
 /** Lines that carry numbers: translated by pattern, not by lookup. */

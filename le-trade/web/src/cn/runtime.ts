@@ -1,13 +1,13 @@
 // Keeps the page translated: every text node, tooltip and input hint is rewritten once, and re-checked
 // when Vue adds or changes one. Nothing in the Vue sources is touched.
 //
-// Two shapes, as the Chinese client shows them:
-//   UI labels   -> 搜索物品[SEARCH LISTED ITEMS]   (inline, in the same text node)
-//   mod lines   -> +45 敏捷 / +45 TO DEXTERITY      (the English under the Chinese, via CSS ::after)
-import { tParts } from './data'
-import { startLang } from './lang'
-
-const SHOW_ZH = startLang === 'cn'
+// Three shapes, picked by ./lang.ts:
+//   en     the server's English, left alone
+//   pure   搜索物品                                (Chinese only)
+//   bi     搜索物品[SEARCH LISTED ITEMS]           (inline, in the same text node)
+//          +45 敏捷 / +45 TO DEXTERITY             (the English under the Chinese, via CSS ::after)
+import { pure, tParts } from './data'
+import { BI_MODE, ZH_MODE } from './lang'
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA'])
 // Our own English under a Chinese line, and anything marked by hand, is already final.
@@ -36,7 +36,7 @@ const skip = (el: Element | null): boolean =>
 function inline(zh: string, en: string): string {
   const core = zh.replace(/\s+$/, '')
   const gap = zh.slice(core.length)
-  return `${core}[${en.toUpperCase().replace(/[:\s]+$/, '')}]${gap}`
+  return `${pure(core)}[${en.toUpperCase().replace(/[:\s]+$/, '')}]${gap}`
 }
 
 function fixText(node: Text) {
@@ -44,14 +44,12 @@ function fixText(node: Text) {
   if (skip(parent)) return
   const before = node.nodeValue
   if (!before) return
+  // English only: the server already sent it, so nothing to undo here
+  if (!ZH_MODE) return
   const p = tParts(before)
   if (!p) return
-  if (!SHOW_ZH) {
-    // English only: the server already sent it, so nothing to undo here
-    return
-  }
   const block = p.en !== null && p.block
-  const after = p.en === null || block ? p.zh : inline(p.zh, p.en)
+  const after = p.en === null || !BI_MODE || block ? p.zh : inline(p.zh, p.en)
   if (after !== before) node.nodeValue = after
   // only the lines that really became Chinese get the English underneath
   if (p.en === null || !block || p.zh === before) return
@@ -60,13 +58,13 @@ function fixText(node: Text) {
 }
 
 function fixAttrs(el: Element) {
-  if (skip(el) || !SHOW_ZH) return
+  if (skip(el) || !ZH_MODE) return
   for (const a of ATTRS) {
     const v = el.getAttribute(a)
     if (!v) continue
     const p = tParts(v)
     if (!p) continue
-    const after = p.zh === v ? v : p.en && !p.block ? inline(p.zh, p.en) : p.zh
+    const after = p.zh === v ? v : p.en && BI_MODE && !p.block ? inline(p.zh, p.en) : p.zh
     if (after !== v) el.setAttribute(a, after)
   }
 }

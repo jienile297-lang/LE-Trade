@@ -2,6 +2,7 @@
 // stat templates that turn "#% increased maximum Life" into "生命上限提高 #%" (./statmap.json).
 import namesJson from './names.json'
 import statmapJson from './statmap.json'
+import { BI_MODE } from './lang'
 import { BILINGUAL, ZH, ZH_PREFIX, ZH_RULES } from './zh'
 
 const NAMES = namesJson as Record<string, string>
@@ -24,6 +25,14 @@ export function t(s: string): string {
 
 /** The strings the player sees bilingual, 中文[ENGLISH]. */
 export const bilingual = (s: string): boolean => BILINGUAL.has(s)
+
+/**
+ * 纯中文 mode: some dictionary entries already carry the English in brackets, and the Chinese client's
+ * wording does too. They come out of the text so the line reads as one Chinese sentence.
+ */
+export function pure(s: string): string {
+  return s.replace(/\s*[[【][^\]】]*[\]】]/g, '')
+}
 
 /* ------------------------------------------------------------------- item names */
 
@@ -179,12 +188,15 @@ export function tParts(raw: string): Parts | null {
     }
   }
   if (zh === null) { lineCache.set(cacheKey, ''); return null }
+  // 纯中文 drops the English, and the bracketed English some entries already carry
+  if (!BI_MODE) zh = pure(zh)
   lineCache.set(cacheKey, [lead + zh + tail, en ?? '', block ? '1' : '0'].join('\u0001'))
-  return { zh: lead + zh + tail, en, block }
+  return { zh: lead + zh + tail, en: BI_MODE ? en : null, block }
 }
 
 /** Plain string form, used where only the Chinese matters. */
 export function tText(raw: string): string | null {
   const p = tParts(raw)
-  return p ? p.zh + (p.en ? `[${p.en.toUpperCase()}]` : '') : null
+  if (!p) return null
+  return p.en ? `${pure(p.zh)}[${p.en.toUpperCase()}]` : p.zh
 }

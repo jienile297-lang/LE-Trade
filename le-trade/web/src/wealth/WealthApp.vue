@@ -9,6 +9,10 @@ import ItemPopup from '../shared/ItemPopup.vue'
 import Masthead from '../shared/Masthead.vue'
 import NavTabs from '../shared/NavTabs.vue'
 import { cnName } from '../cn/data'
+import { SEARCH_HINT, startLang } from '../cn/lang'
+
+/** The box takes a Chinese name too, so the hint says so. */
+const HINT = SEARCH_HINT[startLang]
 import ChatDock from '../shared/ChatDock.vue'
 import Toasts from '../shared/Toasts.vue'
 import { ago, requireProfile, session, startPolling, toast } from '../shared/session'
@@ -242,7 +246,7 @@ function sideTab(t: string) { location.href = t === 'search' ? '/trade' : `/trad
         <section class="panel wl-items">
           <header class="panel-title">Items</header>
           <div class="wl-toolbar">
-            <input v-model="search" class="field" type="search" placeholder="Search items" aria-label="Search items">
+            <input v-model="search" class="field" type="search" :placeholder="HINT" :aria-label="HINT">
             <label class="wl-dim">Worth at least
               <input v-model.number="prefs.min" class="field wl-min" type="number" min="0" step="1" @change="savePrefs"> c
             </label>

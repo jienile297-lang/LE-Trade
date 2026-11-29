@@ -2,7 +2,7 @@
 // stay exactly as the server sent them, because the search and the "click a mod line to filter by it"
 // matching work on those. Mod lines get a Chinese twin in `modsCn`, so a tooltip can show both.
 import { cnMod, cnName, known, t } from './data'
-import { startLang } from './lang'
+import { BI_MODE, ZH_MODE } from './lang'
 
 interface OptionLike { id?: unknown; text?: string }
 interface FilterLike { id: string; text: string; option?: { options: OptionLike[] } }
@@ -53,8 +53,28 @@ export function trStatic(groups: StaticGroupLike[]): StaticGroupLike[] {
   }))
 }
 
-/** "Heist farmer" -> "Heist 农场". */
+/** What a seller farms, as the strip under their name prints it: "Heist farmer" -> "夺宝农场". */
+const FARMERS: Record<string, string> = {
+  'Heist farmer': '夺宝农场',
+  'Delver': '探矿者',
+  'Boss rusher': '速刷首领',
+  'Uber boss killer': '终极首领杀手',
+  'Legion 5-way farmer': '军团五路农场',
+  'Blighter': '枯萎农场',
+  'Minion gear crafter': '召唤装工匠',
+  'Hobby crafter': '业余工匠',
+  'Crafter': '工匠',
+  'Expert crafter': '高级工匠',
+  'Mirror-tier crafter': '镜像级工匠',
+  'Unid gamble seller': '未鉴定博彩商',
+  'Maven crafter (elevated)': '贤主工匠（尊崇）',
+  'Abyss jewel crafter': '深渊珠宝工匠',
+}
+
 export function trFarmer(s: string): string {
+  const hit = FARMERS[s]
+  if (hit) return BI_MODE ? `${hit}[${s.toUpperCase()}]` : hit
+  // an unknown label still follows the "X farmer" shape
   const m = /^(.+) farmer$/.exec(s)
   return m ? `${m[1]} 农场` : s
 }
@@ -119,7 +139,7 @@ function trProfile(json: unknown): unknown {
 
 /** The dispatcher shared/api.ts calls on every response. English mode gets the payload untouched. */
 export function translateResponse(url: string, json: unknown): unknown {
-  if (startLang !== 'cn') return json
+  if (!ZH_MODE) return json
   if (!json || typeof json !== 'object') return json
   const body = json as Record<string, unknown>
   const path = url.replace(/^https?:\/\/[^/]+/, '')

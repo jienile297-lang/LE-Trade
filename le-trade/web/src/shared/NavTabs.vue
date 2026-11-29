@@ -2,14 +2,14 @@
 // The tab strip under the header: Search, Inventory and Wealth on the left; History, Settings and About on the right.
 import { computed } from 'vue'
 import { requireProfile, session } from './session'
-import { lang, setLang, TITLE, LABEL } from '../cn/lang'
+import { lang, setLang, LABEL, MODES, TITLE } from '../cn/lang'
 import Icon from './Icon.vue'
 
 defineProps<{ active: string; searchHref: string }>()
 const emit = defineEmits<{ tab: [tab: string] }>()
 
-const langLabel = computed(() => LABEL[lang.value === 'cn' ? 'en' : 'cn'])
-const langTitle = computed(() => TITLE[lang.value])
+/** Three buttons, the current one pressed: 中英 纯中 EN. */
+const buttons = computed(() => MODES.map(v => ({ v, label: LABEL[v], title: TITLE[v], on: lang.value === v })))
 
 async function inventory(e: MouseEvent) {
   e.preventDefault()
@@ -41,7 +41,10 @@ function side(e: MouseEvent, tab: string) {
       <li :class="{ active: active === 'settings' }"><a href="/trade/settings" @click="side($event, 'settings')"><Icon name="settings" class="nav-icon" />Settings</a></li>
       <li :class="{ active: active === 'about' }"><a href="/trade/about" @click="side($event, 'about')"><Icon name="about" class="nav-icon" />About</a></li>
     </ul>
-    <button type="button" class="nav-lang" :title="langTitle" @click="lang === 'cn' ? setLang('en') : setLang('cn')">{{ langLabel }}</button>
+    <div class="nav-langs">
+      <button v-for="b in buttons" :key="b.v" type="button" class="nav-lang" :class="{ 'nav-lang-on': b.on }"
+        :title="b.title" :aria-pressed="b.on" @click="b.on || setLang(b.v)">{{ b.label }}</button>
+    </div>
   </nav>
 </template>
 
@@ -56,10 +59,12 @@ function side(e: MouseEvent, tab: string) {
 .nav-group a:hover { background: rgba(90, 56, 6, 0.45); }
 .nav-group li.active a { background: var(--brown-bg); border-color: var(--brown-border); }
 .nav-icon { width: 16px; height: 16px; }
+.nav-langs { display: flex; align-self: center; gap: 4px; margin: 0 12px 0 4px; }
 .nav-lang {
-  align-self: center; margin: 0 12px 0 4px; padding: 2px 10px; min-width: 42px;
+  padding: 2px 8px; min-width: 40px;
   color: var(--text-light); font-family: var(--font-caps); font-size: 15px; cursor: pointer;
   background: rgba(90, 56, 6, 0.35); border: 1px solid var(--brown-border); border-radius: 3px;
 }
 .nav-lang:hover { background: rgba(90, 56, 6, 0.7); }
+.nav-lang-on { color: var(--text-bright); background: var(--brown-bg); border-color: #c8a45c; box-shadow: inset 0 0 0 1px rgba(200, 164, 92, 0.35); }
 </style>

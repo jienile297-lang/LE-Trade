@@ -8,7 +8,8 @@
 // server knows.
 import { computed } from 'vue'
 import type { ApiItem, Property, SortDir, SortOf } from './api'
-import { startLang } from '../cn/lang'
+import { pure } from '../cn/data'
+import { BI_MODE, ZH_MODE } from '../cn/lang'
 
 const props = defineProps<{ item: ApiItem; sortable?: boolean; sortOf?: SortOf }>()
 const emit = defineEmits<{ sortMod: [section: string, text: string]; sortProp: [type: number] }>()
@@ -31,13 +32,15 @@ const INFLUENCE_CN: Record<string, string> = {
 }
 const influences = computed(() => Object.keys(props.item.influences ?? {}).filter(k => props.item.influences![k] && INFLUENCE[k]))
 const infTitle = (k: string) => L(
-  `${INFLUENCE_CN[k] ?? INFLUENCE[k].label}物品[${INFLUENCE[k].label.toUpperCase()} ITEM]`,
+  BI_MODE ? `${INFLUENCE_CN[k] ?? INFLUENCE[k].label}物品[${INFLUENCE[k].label.toUpperCase()} ITEM]` : `${INFLUENCE_CN[k] ?? INFLUENCE[k].label}物品`,
   `${INFLUENCE[k].label} item`,
 )
 
-const ZH = startLang === 'cn'
-/** A bilingual label in Chinese mode, the plain English one otherwise. */
-const L = (zh: string, en: string) => (ZH ? zh : en)
+const ZH = ZH_MODE
+/** What this popup writes itself: 纯中文, 中文[ENGLISH], or the plain English of the original page. */
+const L = (zh: string, en: string) => (ZH ? (BI_MODE ? zh : pure(zh)) : en)
+/** The English under a Chinese line, only in the bilingual mode. */
+const UNDER = (text: string | undefined, show: boolean): string | undefined => (BI_MODE && show ? text : undefined)
 
 const VALUE_CLASS = ['v-default', 'v-augmented', 'v-unmet', 'v-physical', 'v-fire', 'v-cold', 'v-lightning', 'v-chaos']
 type Part = { text: string; cls?: string }
@@ -59,10 +62,17 @@ const CN_PROP: Record<string, string> = {
   'Mana Cost': '魔力消耗[MANA COST]', 'Mana Reserved': '魔力保留[MANA RESERVED]',
 }
 
+/** A requirement or property name: the table's bilingual label, cut back to the Chinese when pure. */
+const CNL = (map: Record<string, string>, key: string): string => {
+  const hit = map[key]
+  if (!hit) return key
+  return ZH ? (BI_MODE ? hit : pure(hit)) : key
+}
+
 /** A property line as parts: "Name: value, value" (mode 0), "value Name" (1), or values put into "{0}" (3). */
 function propertyParts(p: Property): Part[] {
   const vals = p.values.map(([t, c]) => ({ text: t, cls: VALUE_CLASS[c] ?? 'v-default' }))
-  const name = ZH ? CN_PROP[p.name] ?? p.name : p.name
+  const name = CNL(CN_PROP, p.name)
   if (!vals.length) return [{ text: name }]
   if (p.displayMode === 1) return [...joinParts(vals), { text: ' ' + name }]
   if (p.displayMode === 3) {
@@ -87,7 +97,7 @@ const requirementParts = computed<Part[]>(() => {
     if (i) out.push({ text: ', ' })
     const v = r.values[0]
     const val = { text: v?.[0] ?? '', cls: VALUE_CLASS[v?.[1] ?? 0] }
-    const name = ZH ? CN_REQ[r.name] ?? r.name : r.name
+    const name = CNL(CN_REQ, r.name)
     if (r.displayMode === 1) out.push(val, { text: ` ${name}` })
     else out.push({ text: `${name} ` }, val)
   })
@@ -123,8 +133,8 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
   <div class="ip" :class="'ip-' + rarity">
     <div class="ip-header" :class="double ? 'ip-header-double' : 'ip-header-single'">
       <span v-if="influences[0]" class="ip-influence ip-influence-left" :class="'inf-' + influences[0]" :title="infTitle(influences[0])">{{ INFLUENCE[influences[0]].mark }}</span>
-      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.cn?.name) || item.name }}<span v-if="ZH && item.cn?.name" class="cn-en-en">{{ item.name }}</span></div>
-      <div class="ip-name cn-en">{{ (ZH && item.cn?.typeLine) || item.typeLine }}<span v-if="ZH && item.cn?.typeLine && item.cn.typeLine !== item.typeLine" class="cn-en-en">{{ item.typeLine }}</span></div>
+      <div v-if="double" class="ip-name cn-en">{{ (ZH && item.cn?.name) || item.name }}<span v-if="UNDER(item.name, !!item.cn?.name)" class="cn-en-en">{{ item.name }}</span></div>
+      <div class="ip-name cn-en">{{ (ZH && item.cn?.typeLine) || item.typeLine }}<span v-if="UNDER(item.typeLine, !!item.cn?.typeLine && item.cn.typeLine !== item.typeLine)" class="cn-en-en">{{ item.typeLine }}</span></div>
       <span v-if="influences.length" class="ip-influence ip-influence-right" :class="'inf-' + influences[influences.length - 1]" :title="infTitle(influences[influences.length - 1])">{{ INFLUENCE[influences[influences.length - 1]].mark }}</span>
     </div>
     <div class="ip-body">
@@ -162,14 +172,14 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       <template v-if="item.enchantMods?.length">
         <div v-for="(m, i) in item.enchantMods" :key="'e' + i" class="ip-line mod-enchant" :class="{ clickable: sortable, sorted: modSort('enchant', m) }"
           :title="modSort('enchant', m) ? sortTitle(modSort('enchant', m)) : undefined"
-          @click="sortable && emit('sortMod', 'enchant', m)"><span class="cn-en">{{ (ZH && cnOf('enchantMods', i)) || m }}<span v-if="ZH && cnOf('enchantMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('enchant', m)" class="ip-sort">{{ ARROW[modSort('enchant', m)!] }}</span></div>
+          @click="sortable && emit('sortMod', 'enchant', m)"><span class="cn-en">{{ (ZH && cnOf('enchantMods', i)) || m }}<span v-if="UNDER(m, !!cnOf('enchantMods', i))" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('enchant', m)" class="ip-sort">{{ ARROW[modSort('enchant', m)!] }}</span></div>
         <div class="ip-sep" />
       </template>
 
       <template v-if="item.implicitMods?.length">
         <div v-for="(m, i) in item.implicitMods" :key="'i' + i" class="ip-line mod-implicit" :class="{ clickable: sortable, sorted: modSort('implicit', m) }"
           :title="modSort('implicit', m) ? sortTitle(modSort('implicit', m)) : undefined"
-          @click="sortable && emit('sortMod', 'implicit', m)"><span class="cn-en">{{ (ZH && cnOf('implicitMods', i)) || m }}<span v-if="ZH && cnOf('implicitMods', i)" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('implicit', m)" class="ip-sort">{{ ARROW[modSort('implicit', m)!] }}</span></div>
+          @click="sortable && emit('sortMod', 'implicit', m)"><span class="cn-en">{{ (ZH && cnOf('implicitMods', i)) || m }}<span v-if="UNDER(m, !!cnOf('implicitMods', i))" class="cn-en-en">{{ m }}</span></span><span v-if="modSort('implicit', m)" class="ip-sort">{{ ARROW[modSort('implicit', m)!] }}</span></div>
         <div class="ip-sep" />
       </template>
 
@@ -180,7 +190,7 @@ const canSortProp = (p: Property) => props.sortable && p.type !== undefined && P
       <template v-else-if="explicitBlock.length">
         <div v-for="(m, i) in explicitBlock" :key="'x' + i" class="ip-line"
           :class="[m.cls, { clickable: sortable && m.section !== 'veiled', sorted: m.sort }]" :title="m.sort ? sortTitle(m.sort) : undefined"
-          @click="sortable && m.section !== 'veiled' && emit('sortMod', m.section, m.text)"><span class="cn-en">{{ (ZH && m.en) || m.text }}<span v-if="ZH && m.en" class="cn-en-en">{{ m.text }}</span></span><span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
+          @click="sortable && m.section !== 'veiled' && emit('sortMod', m.section, m.text)"><span class="cn-en">{{ (ZH && m.en) || m.text }}<span v-if="UNDER(m.text, !!m.en)" class="cn-en-en">{{ m.text }}</span></span><span v-if="m.sort" class="ip-sort">{{ ARROW[m.sort] }}</span></div>
         <div class="ip-sep" />
       </template>
 

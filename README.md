@@ -1,3 +1,11 @@
+> **本仓库是 LE.trade 的中文界面分支。** 中文说明与使用教程见 **[README-CN.md](README-CN.md)**，
+> 一键切换原版英文 / 中英双语 / 纯中文，支持中文搜索物品。
+> 下面保留上游原文（英文）。
+> 
+> **This is a Simplified Chinese fork of LE.trade.** Chinese docs and a usage guide: [README-CN.md](README-CN.md).
+> The English README below is kept from upstream.
+
+---
 ## THANKS TO LootSloot ([marshmellion](https://github.com/marshmellion)) for helping!
 
 # LE.trade

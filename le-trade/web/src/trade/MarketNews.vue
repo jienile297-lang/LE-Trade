@@ -2,6 +2,7 @@
 // Market news: the market events going on now (events.json) — what spikes, crashes or floods, and for how long.
 import { onMounted, onUnmounted, ref } from 'vue'
 import { marketEvents, type MarketEvent } from '../shared/api'
+import { eventHeadline, eventLabel } from '../cn/events'
 
 const events = ref<MarketEvent[]>([])
 const open = ref(true)
@@ -11,6 +12,9 @@ onMounted(() => { void load(); timer = window.setInterval(load, 60_000) })
 onUnmounted(() => window.clearInterval(timer))
 const left = (e: MarketEvent) => { const h = (e.end - Date.now()) / 3_600_000; return h >= 1 ? `${Math.round(h)} h left` : `${Math.max(1, Math.round(h * 60))} min left` }
 const up = (e: MarketEvent) => e.price >= 1
+/** The event's kind ("Nerf") and its one line of news, in the language the page is in. */
+const kindLabel = (e: MarketEvent) => eventLabel(e.label)
+const headline = (e: MarketEvent) => eventHeadline(e.headline)
 </script>
 
 <template>
@@ -18,8 +22,8 @@ const up = (e: MarketEvent) => e.price >= 1
     <button type="button" class="mn-toggle" @click="open = !open">Market news ({{ events.length }}) {{ open ? '▲' : '▼' }}</button>
     <ul v-if="open" class="mn-list">
       <li v-for="e in events" :key="e.id" :class="up(e) ? 'mn-up' : 'mn-down'">
-        <span class="mn-label">{{ up(e) ? '▲' : '▼' }} {{ e.label }}</span>
-        <span class="mn-text">{{ e.headline }}</span>
+        <span class="mn-label">{{ up(e) ? '▲' : '▼' }} {{ kindLabel(e) }}</span>
+        <span class="mn-text">{{ headline(e) }}</span>
         <span class="mn-left">{{ left(e) }}</span>
       </li>
     </ul>
