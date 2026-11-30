@@ -49,12 +49,17 @@ LE.trade 是给 [LocalExile](https://github.com/LocalExile/LocalExile)（本地�
 
 ## 安装
 
-下载本仓库 Releases 里的 `le-trade-bridge-0.2.2-cn.zip`，解压到 LocalExile 的
-`Mods/Binaries/le-trade-bridge/`（覆盖原版同名目录即可，建议先备份）。然后启动游戏，
-浏览器打开 `http://localhost:3100/`，或在游戏聊天里打 `/letrade`。
+**两步。**
 
-**回滚**：把本仓库 Releases 里 `le-trade-bridge-0.2.2-original.zip`（原版 0.2.2 的官方包）
-重新解压覆盖同一目录即可。
+1. 下载 Releases 里的 `le-trade-bridge-0.2.2-cn.zip`，把它里面的 `Mods` 文件夹整个解压到
+   LocalExile 的根目录（`LocalExile.exe` 所在那一层）。Windows 问是否合并时选「是」。
+2. 启动游戏。装的时候游戏要是正开着，在聊天框打 `/mod_reload le-trade-bridge`。
+
+压缩包里已经是 `Mods/Binaries/le-trade-bridge/...` 的完整路径，解开就是能用的样子，
+不用自己建目录、不用移动文件。浏览器打开 `http://localhost:3100/`，或在游戏里打 `/letrade`。
+包内另有一份 `INSTALL.txt` 说明。
+
+**回滚**：删掉 `Mods/Binaries/le-trade-bridge/` 这一个文件夹就行，游戏本体文件一个都没动。
 
 **前置条件**：本包按 LocalExile **v0.7.1-beta** 编译，`mod.json` 的
 `compatibleClientVersions` 已放行 `0.7.1-beta`、`0.6.1-beta`、`0.6.2-dev`。换了别的版本号，
