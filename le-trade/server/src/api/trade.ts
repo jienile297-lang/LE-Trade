@@ -9,6 +9,7 @@ import { catalogGems, gemByName, gemXpPercent } from '../domain/gems.ts'
 import type { Market } from '../domain/market.ts'
 import { Exchange } from '../domain/exchange.ts'
 import { ninja } from '../domain/ninja.ts'
+import { CN_NAMES, byChinese } from '../domain/cn-names.ts'
 import type { Item, Offer, Slot } from '../domain/types.ts'
 import { itemJson } from './item-json.ts'
 
@@ -149,9 +150,20 @@ const onlineOf = (s: { status: string }) => s.status === 'offline' ? null : s.st
 
 const colourCount = (s: string, c: string) => [...s].filter(x => x === c).length
 
+/** A Chinese query turned into the English names the market is built on: "法师之血" → ["Mageblood"]. Names the table
+ *  does not know (an English name, or one of its uniques we have no Chinese for) pass through unchanged. */
+export function englishNames(q: string): string[] {
+  const zh = byChinese.get(q)
+  return zh ? zh : [q]
+}
+
 export function search(market: Market, body: SearchBody): string[] {
   const q = body.query ?? {}
-  const type = text(q.type), name = text(q.name)
+  const type = text(q.type)
+  // The panel sends the Chinese name the player picked from the list; the offers carry English ones. A Chinese name is
+  // not always unique (the game reuses a few), so the filter takes every English name it maps to.
+  const names = text(q.name) ? englishNames(text(q.name)!) : []
+  const nameSet = names.length ? new Set(names) : null
   const disc = typeof q.type === 'object' ? q.type?.discriminator : undefined
   const terms = (q.term ?? '').toLowerCase().split(/\s+/).filter(Boolean)
   const blocks = Object.values(q.filters ?? {}).filter((b): b is FilterBlock => !!b && !b.disabled)
@@ -180,8 +192,10 @@ export function search(market: Market, body: SearchBody): string[] {
     const it = o.item
     if (onlineOnly && sellerOf(o).status === 'offline') continue
     if (maxAge !== undefined && now - o.indexedAt > maxAge) continue
-    if (type && !typeMatches(it, type, disc)) continue
-    if (name && it.name !== name) continue
+    if (type && !englishNames(type).some(t => typeMatches(it, t, disc))) continue
+    // A Chinese base on a unique is the unique's base ("重型腰带" is both Mageblood's base and a plain item): the name
+    // the player picked may be a unique's, so a miss there is not a miss of the base.
+    if (nameSet && !nameSet.has(it.name) && !nameSet.has(it.baseType)) continue
     if (terms.length) {
       const hay = `${it.name} ${it.baseType}`.toLowerCase()
       if (!terms.every(t => hay.includes(t))) continue
@@ -314,7 +328,9 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
   const statsResult = { result: searchStats.map(g => (g.id === 'pseudo' ? { ...g, entries: g.entries.filter(e => pseudoIds.has(e.id)) } : g)) }
   app.get('/api/trade/data/stats', async () => statsResult)
 
-  // Bases (catalog) and uniques (poe.ninja), grouped like the official list.
+  // Bases (catalog) and uniques (poe.ninja), grouped like the official list. Every item also gets a Chinese twin when
+  // the name table knows it: the panel only suggests names that match this list, so a Chinese name that is not listed
+  // here can never be picked (the client is localised, and the player types Chinese).
   const itemsResult = (() => {
     type Entry = { type: string; text?: string; name?: string; disc?: string; flags?: { unique: boolean } }
     const LABELS: Record<string, string> = { accessory: 'Accessories', armour: 'Armour', flask: 'Flasks', gem: 'Gems', jewel: 'Jewels', weapon: 'Weapons', tincture: 'Tinctures' }
@@ -324,15 +340,27 @@ export function registerTradeApi(app: FastifyInstance, market: Market, exchange:
       if (!groups.has(id)) groups.set(id, [])
       groups.get(id)!.push(e)
     }
-    for (const b of catalogBases) add(b.category, { type: b.name })
+    /** The Chinese name of an English one, or null when the table does not know it. */
+    const zh = (en: string | undefined) => (en ? CN_NAMES[en] ?? null : null)
+    for (const b of catalogBases) {
+      add(b.category, { type: b.name })
+      const z = zh(b.name)
+      if (z) add(b.category, { type: z })
+    }
     // Gems: transfigured ones under their base gem with a discriminator, as on the official site.
-    for (const g of catalogGems) add('gem', g.transfigured ? { type: g.base, text: g.name, ...(g.disc ? { disc: g.disc } : {}) } : { type: g.name })
+    for (const g of catalogGems) {
+      add('gem', g.transfigured ? { type: g.base, text: g.name, ...(g.disc ? { disc: g.disc } : {}) } : { type: g.name })
+      const z = zh(g.transfigured ? g.base : g.name)
+      if (z) add('gem', { type: z, text: zh(g.name) ?? undefined })
+    }
     const seen = new Set<string>()
     for (const u of ninja?.uniques ?? []) {
       const k = u.name + '|' + u.base
       if (seen.has(k)) continue
       seen.add(k)
       add(u.category, { name: u.name, type: u.base, text: `${u.name} ${u.base}`, flags: { unique: true } })
+      const zn = zh(u.name)
+      if (zn) add(u.category, { name: zn, type: zh(u.base) ?? u.base, text: `${zn} ${zh(u.base) ?? u.base}`, flags: { unique: true } })
     }
     return { result: [...groups].map(([id, entries]) => ({ id, label: LABELS[id] ?? id[0].toUpperCase() + id.slice(1), entries })) }
   })()

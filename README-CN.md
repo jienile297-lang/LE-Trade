@@ -1,7 +1,8 @@
 # LE.trade 中文补丁（简体中文 / 中英双语 / 原版英文）
 
-> 这不是官方项目。本仓库是 [Woofeddd/LE-Trade](https://github.com/Woofeddd/LE-Trade) 的**中文界面分支**，
-> 只改了网页前端（`le-trade/web/src`），服务端、mod、客户端补丁一行未动。
+> 这不是官方项目。本仓库是 [Woofeddd/LE-Trade](https://github.com/Woofeddd/LE-Trade) 的**中文分支**：
+> 网页前端（`le-trade/web/src`）全部汉化，外加**服务端的中文名表**（`server/src/domain/cn-names.ts`），
+> 让**游戏内置的市集面板也能输中文**。mod 与客户端补丁没有改逻辑。
 
 ## 这是什么
 
@@ -29,17 +30,35 @@ LE.trade 是给 [LocalExile](https://github.com/LocalExile/LocalExile)（本地�
 原理是前端先把中文反查成服务端认识的英文原文（`法师之血` → `Mageblood`），再发请求。
 `EN` 模式不启用这个反查，行为与原版完全一致。
 
+### 游戏内置市集面板也能用中文
+
+游戏里按 `M`（`open_market_browser_panel`）开出来的市集面板，物品名是**自动补全**的：
+输入框的候选项来自服务端 `/api/trade/data/items`。汉化客户端会把界面换成中文，但那份候选清单
+原来只有英文名，所以中文打进去匹配不到任何一项，选中不了，搜索体里就不带 `name` —— 于是
+「输 `裂空者` 出来一堆别的暗金」。
+
+本分支的服务端给这份清单里每个物品**多补一条中文孪生行**（3704 条英中对照），搜索时再把中文
+反查回英文去匹配挂单（`englishNames()`）。所以：
+
+- 在面板里打 `裂空者`、`法师之血`、`重革腰带`、`猎首`，下拉会出现中文项，选中后能正常搜到；
+- 底材（`重革腰带`）与暗金名一起匹配，暗金不会因为底材同名的白装而被淹没；
+- 英文名照旧可用，`EN` 模式行为不变。
+
+**注意：客户端每个登录会话只拉一次这份清单。** 换过服务端之后必须退出游戏重开（或从暂停菜单
+「回到角色选择画面」再进），面板才会拿到带中文的新清单。
+
 ## 安装
 
-下载本仓库 Releases 里的 `le-trade-bridge-cn-<版本>.zip`，解压到 LocalExile 的
+下载本仓库 Releases 里的 `le-trade-bridge-0.2.2-cn.zip`，解压到 LocalExile 的
 `Mods/Binaries/le-trade-bridge/`（覆盖原版同名目录即可，建议先备份）。然后启动游戏，
 浏览器打开 `http://localhost:3100/`，或在游戏聊天里打 `/letrade`。
 
 **回滚**：把本仓库 Releases 里 `le-trade-bridge-0.2.2-original.zip`（原版 0.2.2 的官方包）
 重新解压覆盖同一目录即可。
 
-**前置条件与上游相同**：需要 LocalExile 的 `0.6.2-dev` 开发版（`main` 分支 `b46345409` 及之后），
-`v0.6.1-beta` 不支持。详见 [上游 README](https://github.com/Woofeddd/LE-Trade)。
+**前置条件**：本包按 LocalExile **v0.7.1-beta** 编译，`mod.json` 的
+`compatibleClientVersions` 已放行 `0.7.1-beta`、`0.6.1-beta`、`0.6.2-dev`。换了别的版本号，
+改 `mod.json` 那一行即可，服务端与前端不受影响。
 
 ## 使用教程
 
@@ -97,18 +116,28 @@ LE.trade 是给 [LocalExile](https://github.com/LocalExile/LocalExile)（本地�
 ## 自己构建
 
 ```powershell
+# 前端
 cd le-trade/web
 npm install
-npm run typecheck   # vue-tsc，必须 exit 0
 npm run build       # 产物在 web/dist
+
+# 服务端（含中文名表）
+cd ../server
+npm install
+npx tsc --noEmit    # 必须 exit 0
+npm run bundle      # 产物在 server/dist（le-trade-server.mjs + data/ + web/dist）
+
+# mod（要对着你的 LocalExile 目录编译）
+cd ../..
+dotnet build mod/le-trade-bridge -c Release -p:LocalExileRoot=D:\LocalExile -p:BundleServer=true
 ```
 
-把 `web/dist` 覆盖到 `Mods/Binaries/le-trade-bridge/server/web/dist/` 即可，
-**不需要重启**，刷新浏览器就生效。
+打完把 `server/dist/*` 覆盖到 `Mods/Binaries/le-trade-bridge/server/`，再 `/mod_reload le-trade-bridge`。
+前端单独改的话只覆盖 `server/web/dist/`，不用重启，刷新浏览器即可。
 
 ## 改了什么
 
-只动 `le-trade/web/src` 下的这些文件，其余一行未改：
+### 网页前端（`le-trade/web/src`）
 
 | 文件 | 作用 |
 |---|---|
@@ -126,6 +155,16 @@ npm run build       # 产物在 web/dist
 | `trade/StatFilters.vue` | 词缀筛选框的中文匹配 |
 | `trade/MarketNews.vue` | 市场新闻 |
 | `wealth/WealthApp.vue` | 财富页搜索框 |
+
+### 服务端（`le-trade/server/src`，为了让游戏内置面板认中文）
+
+| 文件 | 改动 |
+|---|---|
+| `data/cn-names.json`（新增） | 3704 条英中对照，从 `web/src/cn/names.json` 抽出来当服务端词库 |
+| `domain/cn-names.ts`（新增） | `CN_NAMES` 英文→中文，`byChinese` 中文→英文（一对多，`召集法杖` 这种重名会全取） |
+| `api/trade.ts` | `englishNames()` 反查；`search()` 的 `name` 过滤改成集合匹配并同时比 `baseType`；`itemsResult` 给每个底材/宝石/暗金补一条中文孪生条目 |
+
+其余服务端、mod 源码、客户端补丁均未改逻辑（`mod.json` 只加了中文说明与版本白名单）。
 
 ## 许可
 

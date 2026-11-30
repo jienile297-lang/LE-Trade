@@ -1,11 +1,13 @@
 {
   "id": "le-trade-bridge",
   "name": "LE.trade Bridge",
-  "description": "Connects the LE.trade market to the game: the in-game Trade Market panel, buying in hideouts and the Market Hideout, Faustus's Merchant Tab listings, and Faustus's Currency Exchange at Path of Exile 3.29 prices for the league day (each item rolled within 10% per league). LE.trade talks to it through files in data/mods/le-trade-bridge.",
-  "author": "Woofeddd & LootSloot",
+  "description": "Connects the LE.trade market to the game: the in-game Trade Market panel, buying in hideouts and the Market Hideout, Faustus's Merchant Tab listings, and Faustus's Currency Exchange at Path of Exile 3.29 prices for the league day (each item rolled within 10% per league). LE.trade talks to it through files in data/le-trade. This build also answers the in-game Trade Market panel in Chinese: the name list it serves carries a Chinese twin of every item the table knows.",
+  "author": "Woofeddd & LootSloot (Chinese build by jienile297-lang)",
   "version": "0.2.2",
   "compatibleClientVersions": [
-    "0.6.2-dev"
+    "0.6.2-dev",
+    "0.6.1-beta",
+    "0.7.1-beta"
   ],
   "kind": "feature",
   "depends": [
