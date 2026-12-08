@@ -34,6 +34,7 @@ function rareName(rng: Rng, base: CatalogBase): string {
 const CATEGORY_WEIGHT: Record<string, number> = {
   'armour.chest': 10, 'armour.boots': 10, 'armour.gloves': 10, 'armour.helmet': 10, 'armour.shield': 6, 'armour.quiver': 3,
   'accessory.amulet': 8, 'accessory.ring': 12, 'accessory.belt': 8, 'accessory.trinket': 1, jewel: 8, 'jewel.abyss': 3, 'jewel.cluster': 4, flask: 4,
+  map: 2,
 }
 const WEAPON_WEIGHT = 1.5
 
@@ -171,10 +172,12 @@ export function generateItem(rng: Rng, phase: Phase, forced?: Forced): Item {
   // Flasks are at most Magic. Other equipment (not jewels) is sometimes listed as a crafting base: Normal (no mods)
   // or Magic (one prefix and/or one suffix), mostly at item level 82-86. Neither gets influence/fracture/craft/corruption/eldritch.
   const flask = category === 'flask'
-  const plain = forced ? undefined : flask || category.startsWith('jewel') ? 'rare'
+  // Maps have no affix pools in this build, so they only roll as Normal (no "rare but modless" items).
+  const plain = forced ? undefined : category === 'map' ? 'normal' : flask || category.startsWith('jewel') ? 'rare'
     : rng.weighted(['rare', 'magic', 'normal'], r => (r === 'magic' ? G.magicChance : r === 'normal' ? G.normalChance : 1 - G.magicChance - G.normalChance))!
   if (plain && plain !== 'rare' && rng.next() < 0.7) return generateItem(rng, phase, { category, ilvl: rng.int(Math.max(ilvl, 82), 86), normal: plain === 'normal', magic: plain === 'magic' })
-  const normal = forced ? forced.normal : plain === 'normal', magic = forced ? forced.magic : flask || plain === 'magic'
+  const isMap = category === 'map'
+  const normal = isMap || (forced ? forced.normal : plain === 'normal'), magic = !isMap && (forced ? forced.magic : flask || plain === 'magic')
   let implicits = base.implicits.map(id => catalogMods.get(id)).filter((d): d is CatalogMod => !!d).map(d => rollMod(rng, d, 'implicit'))
   const mods: ItemMod[] = []
   const families = new Set<number>()

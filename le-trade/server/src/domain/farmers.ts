@@ -101,7 +101,7 @@ export function farmItem(rng: Rng, phase: Phase, effort = 1): FarmedItem | null 
     // A crafter works on one kind of item at a time: the category of a first try.
     const first = generateItem(rng, phase)
     const category = first.category ?? ''
-    if (!category || first.rarity === 'unique' || category === 'flask' || category === 'jewel.cluster') return null
+    if (!category || first.rarity === 'unique' || category === 'flask' || category === 'jewel.cluster' || category === 'map') return null
     item = bestOf(rng, phase, tries(c.tries), () => generateForced(rng, phase, {
       category, ilvl: c.ilvl ? rng.int(c.ilvl[0], c.ilvl[1]) : rng.int(Math.max(phase.minIlvl, 75), 86), normal: false, magic: false,
     }), c.influenceChance ?? 0, c.fracturedChance ?? 0, c.perfect)
