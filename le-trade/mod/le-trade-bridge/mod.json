@@ -1,8 +1,8 @@
-{
+﻿{
   "id": "le-trade-bridge",
   "name": "LE.trade Bridge",
-  "description": "Connects the LE.trade market to the game: the in-game Trade Market panel, buying in hideouts and the Market Hideout, Faustus's Merchant Tab listings, and Faustus's Currency Exchange at Path of Exile 3.29 prices for the league day (each item rolled within 10% per league). LE.trade talks to it through files in data/le-trade. This build also answers the in-game Trade Market panel in Chinese: the name list it serves carries a Chinese twin of every item the table knows.",
-  "author": "Woofeddd & LootSloot (Chinese build by jienile297-lang)",
+  "description": "将 LE.trade 市集接入游戏：游戏内市集面板、藏身处与市集藏身处购买、Faustus 商人页签挂单，以及 Faustus 通货兑换；价格按流放之路 3.29 的联盟当日行情（每件物品每个联盟在 ±10% 内浮动）。LE.trade 通过 data/le-trade 中的文件与游戏通信。此版本还以中文响应游戏内市集面板：所提供的名称列表为表中每一件物品都配了中文对照。",
+  "author": "Woofeddd & LootSloot（中文版由 jienile297-lang 制作）",
   "version": "0.2.2",
   "compatibleClientVersions": [
     "0.6.2-dev",
