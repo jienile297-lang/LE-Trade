@@ -34,7 +34,7 @@ function rareName(rng: Rng, base: CatalogBase): string {
 const CATEGORY_WEIGHT: Record<string, number> = {
   'armour.chest': 10, 'armour.boots': 10, 'armour.gloves': 10, 'armour.helmet': 10, 'armour.shield': 6, 'armour.quiver': 3,
   'accessory.amulet': 8, 'accessory.ring': 12, 'accessory.belt': 8, 'accessory.trinket': 1, jewel: 8, 'jewel.abyss': 3, 'jewel.cluster': 4, flask: 4,
-  map: 2,
+  map: 3,
 }
 const WEAPON_WEIGHT = 1.5
 

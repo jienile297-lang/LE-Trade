@@ -797,10 +797,20 @@ export class Market {
    */
   merchantWindow(character: string, now = Date.now(), buyer = ''): MerchantWindow | null {
     // Reserved offers show only to the buyer who holds them.
-    const offers = [...this.offers.values()]
+    let offers = [...this.offers.values()]
       .filter(o => !o.seller && o.merchant?.character.toLowerCase() === character.toLowerCase() && !this.securedBySomeoneElse(o.id, buyer, now))
       .sort((a, b) => a.indexedAt - b.indexedAt)
     if (!offers.length) return null
+    // A map listing opens a map merchant's tab: every copy of that same map base in the market, cheapest first, so the tab
+    // holds nothing but that one map instead of the merchant's mixed stock (the native purchase still uses each offer's id).
+    const held = buyer ? this.heldBy(buyer, now) : undefined
+    const host = held?.item.category === 'map' && held.item.baseType ? held : undefined
+    if (host) {
+      offers = [...this.offers.values()]
+        .filter(o => !o.seller && o.item.category === 'map' && o.item.baseType === host.item.baseType && !this.securedBySomeoneElse(o.id, buyer, now))
+        .sort((a, b) => a.priceChaos - b.priceChaos || a.indexedAt - b.indexedAt)
+      if (!offers.length) return null
+    }
     const W = 12, H = 12
     const tabs: { name: string; used: boolean[][]; items: MerchantWindowItem[] }[] = []
     const skipped: string[] = []
@@ -821,7 +831,15 @@ export class Market {
       const { t, x, y } = place(o.item.w, o.item.h)
       t.items.push({ offerId: o.id, x, y, w: o.item.w, h: o.item.h, price: o.price, spec, name: [o.item.name, o.item.baseType].filter(Boolean).join(' ') })
     }
-    return { character: offers[0].merchant!.character, account: offers[0].merchant!.account, tabs: tabs.map(({ name, items }) => ({ name, items })), skipped }
+    const m = (host ?? offers[0]).merchant!
+    return { character: m.character, account: m.account, tabs: tabs.map(({ name, items }) => ({ name, items })), skipped }
+  }
+
+  /** The offer the buyer holds right now (the one Travel to Hideout reserved), if any. */
+  heldBy(buyer: string, now = Date.now()): Offer | undefined {
+    const who = buyer.toLowerCase()
+    for (const [id, s] of this.securedInGame) if (s.until > now && s.buyer.toLowerCase() === who) return this.offers.get(id)
+    return undefined
   }
 
   private securedBySomeoneElse(offerId: string, buyer: string, now = Date.now()): boolean {
