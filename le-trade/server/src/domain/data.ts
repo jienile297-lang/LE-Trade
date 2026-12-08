@@ -87,6 +87,8 @@ export interface GenerationTable {
   foilChance?: number
   foilKinds?: Record<string, number>
   influencedUniqueChance?: number
+  /** Uniques the site sells in lots: at least this many Unidentified copies are always on the market (market.ts listUniques). */
+  unidFloors?: Record<string, number>
 }
 export const generation = load<GenerationTable>('generation.json')
 

@@ -426,6 +426,18 @@ export class Market {
       const n = poisson(this.rng, this.phase.uniqueCopies * this.stockRatio() * L.uniqueAvailability(u.name, u.weight, this.phase.leagueDay))
       for (let i = 0; i < n; i++) this.addGenerated(now, rollUnique(this.rng, u, this.phase), true)
     }
+    // Uniques sold in lots (generation.json unidFloors): keep at least that many Unidentified copies, so a buyer who
+    // travels to one finds a whole tab of them (the merchant window lists every copy of that unique).
+    for (const [name, floor] of Object.entries(generation.unidFloors ?? {})) {
+      const u = catalogUniques.find(x => x.name === name)
+      if (!u) continue
+      let have = 0
+      for (const o of this.offers.values()) if (!o.seller && o.item.rarity === 'unique' && o.item.name === name && o.item.identified === false) have++
+      for (; have < floor; have++) {
+        const it = rollUnique(this.rng, u, this.phase)
+        if (it) this.addGenerated(now, { ...it, identified: false }, true)
+      }
+    }
   }
 
   /** LE_ALL_UNIQUES=1: every unique of the Item Catalog is always on sale at least once (ignores the league). */
@@ -801,13 +813,17 @@ export class Market {
       .filter(o => !o.seller && o.merchant?.character.toLowerCase() === character.toLowerCase() && !this.securedBySomeoneElse(o.id, buyer, now))
       .sort((a, b) => a.indexedAt - b.indexedAt)
     if (!offers.length) return null
-    // A map listing opens a map merchant's tab: every copy of that same map base in the market, cheapest first, so the tab
-    // holds nothing but that one map instead of the merchant's mixed stock (the native purchase still uses each offer's id).
+    // One kind of goods per tab: a map listing opens a tab of that same map base, a unique listing a tab of that same
+    // unique - every copy in the market, cheapest first - instead of the merchant's mixed stock. The native purchase
+    // still uses each offer's id.
     const held = buyer ? this.heldBy(buyer, now) : undefined
-    const host = held?.item.category === 'map' && held.item.baseType ? held : undefined
+    const host = held && ((held.item.category === 'map' && !!held.item.baseType) || (held.item.rarity === 'unique' && !!held.item.name)) ? held : undefined
     if (host) {
+      const sameKind = host.item.category === 'map'
+        ? (o: Offer) => o.item.category === 'map' && o.item.baseType === host.item.baseType
+        : (o: Offer) => o.item.rarity === 'unique' && o.item.name === host.item.name && (host.item.identified !== false || o.item.identified === false)
       offers = [...this.offers.values()]
-        .filter(o => !o.seller && o.item.category === 'map' && o.item.baseType === host.item.baseType && !this.securedBySomeoneElse(o.id, buyer, now))
+        .filter(o => !o.seller && sameKind(o) && !this.securedBySomeoneElse(o.id, buyer, now))
         .sort((a, b) => a.priceChaos - b.priceChaos || a.indexedAt - b.indexedAt)
       if (!offers.length) return null
     }

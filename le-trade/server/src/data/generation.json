@@ -55,5 +55,8 @@
  },
  "influencedUniqueChance": 0.002,
  "mirroredRareChance": 0.002,
- "splitRareChance": 0.003
+ "splitRareChance": 0.003,
+ "unidFloors": {
+  "Voices": 12
+ }
 }
