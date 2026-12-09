@@ -77,7 +77,7 @@ export class WaypointToolsGiver implements ItemGiver {
 export class BridgeClient {
   private readonly dir: string
   constructor(localExileDir: string, private timeoutMs = 5_000, private pollMs = 50) {
-    this.dir = join(localExileDir, 'data', 'le-trade')
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge')
   }
 
   /** The mod's loaded.json when a running Gateway serves it, else null. */
@@ -125,7 +125,7 @@ export class MerchantFeed {
 
   constructor(localExileDir: string, private sync: (s: MerchantSnapshot) => { listed: number; skipped: string[] },
     private dropExcept: (keys: Set<string>) => number, private log: (m: string) => void = () => {}) {
-    this.dir = join(localExileDir, 'data', 'le-trade', 'merchant')
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'merchant')
   }
 
   /** Reads every snapshot once (dropping Listings without one), then follows changes every `intervalMs`. */
@@ -177,7 +177,7 @@ export class StashFeed {
   private timer: NodeJS.Timeout | null = null
 
   constructor(localExileDir: string, private take: (s: StashSnapshot) => void, private log: (m: string) => void = () => {}) {
-    this.dir = join(localExileDir, 'data', 'le-trade', 'stash')
+    this.dir = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'stash')
   }
 
   async start(intervalMs = 1000): Promise<void> {
@@ -230,7 +230,7 @@ export class GamePlayers {
   private cache: { mtime: number; players: GamePlayer[] } | null = null
 
   constructor(localExileDir: string, private bridge: BridgeClient) {
-    this.file = join(localExileDir, 'data', 'le-trade', 'players.json')
+    this.file = join(localExileDir, 'data', 'mods', 'le-trade-bridge', 'players.json')
   }
 
   async all(): Promise<GamePlayer[]> {
