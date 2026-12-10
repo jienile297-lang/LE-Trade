@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "settings": {
+    "autostart": {
+      "type": "bool",
+      "default": true,
+      "label": "随游戏启动 LE.trade",
+      "description": "游戏服务端启动时，用 LocalExile 自带的 Node 启动 LE.trade 市集（搜索、报价、模拟买家）。关闭则不运行市集。",
+      "applies": "now"
+    },
+    "port": {
+      "type": "integer",
+      "default": 3100,
+      "min": 1024,
+      "max": 65535,
+      "label": "端口",
+      "description": "LE.trade 监听的端口；访问地址为 http://localhost:<port>/。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "openBrowser": {
+      "type": "bool",
+      "default": true,
+      "label": "/letrade 打开浏览器",
+      "description": "聊天命令 /letrade 会在本机默认浏览器中打开 LE.trade。关闭时它只显示网址。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "performance": {
+      "type": "choice",
+      "default": "normal",
+      "options": [
+        {
+          "value": "low",
+          "label": "低配（CPU 较弱或内存小）"
+        },
+        {
+          "value": "normal",
+          "label": "标准"
+        },
+        {
+          "value": "high",
+          "label": "高配"
+        },
+        {
+          "value": "custom",
+          "label": "自定义"
+        }
+      ],
+      "label": "性能",
+      "description": "市集对这台电脑的资源占用。低配：约 15,000 条报价、更小的市场、较慢的 tick，服务端内存限制 768 MB、价格历史 3 天（适合 CPU 较弱或 8 GB 内存）。标准：最多 40,000 条报价和较小的市场（大多数电脑）。高配：联盟后期最多 100,000 条报价和更多卖家（约 1.4 GB 内存）。自定义：自己设置每一项（高级视图）。下次服务端启动时生效（模组会重启它）。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "maxOffers": {
+      "type": "integer",
+      "default": 100000,
+      "min": 1000,
+      "max": 200000,
+      "label": "市集报价上限",
+      "description": "限制市集保留的生成报价数量（市场规模 4 时，联盟阶段从第 1 天的 10,000 条到后期 100,000 条）。报价越少：每次 tick 的内存和 CPU 占用越低、启动越快、数据库越小，但搜索结果也越少。补货和各暗金副本数量也会随之减少。降低上限后，多余报价会在下次服务端启动时清除。",
+      "when": {
+        "autostart": true,
+        "performance": "custom"
+      },
+      "advanced": true
+    },
+    "marketSize": {
+      "type": "integer",
+      "default": 4,
+      "min": 1,
+      "max": 10,
+      "label": "市集规模",
+      "description": "有多少玩家在市集挂单：每个联盟阶段按此倍数挂出其报价数（1：第 1 天 2,500 条到后期 25,000 条；4：10,000 到 100,000），补货速度和各暗金副本数也同比增加。「市集报价上限」仍会封顶。规模越大：能搜到的东西越多，但内存占用更高、首次启动更慢。",
+      "when": {
+        "autostart": true,
+        "performance": "custom"
+      },
+      "advanced": true
+    },
+    "marketSpeed": {
+      "type": "integer",
+      "default": 1,
+      "min": 0,
+      "max": 1000,
+      "label": "市集时间流速（×现实时间）",
+      "description": "市集联盟日推进速度：1 = 现实 1 天对应联盟 1 天，2 = 两倍速，0 = 停止。游戏内命令：/letrade time、/letrade day <n> [fresh]、/letrade speed <x>、/letrade pause、/letrade resume、/letrade time reset。农夫和工匠从各自的联盟日开始出现（专家工匠第 7 天、终极 Boss 第 10 天、镜级第 14 天）。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "reasonMinChaos": {
+      "type": "integer",
+      "default": 10,
+      "min": 0,
+      "max": 100000,
+      "label": "挂单需要理由的门槛（混沌石）",
+      "description": "普通/魔法/稀有物品价值达到此混沌石数时，只有具备玩家愿意付费的理由才会挂单（T1 词缀、撕裂、合成、腐化、势力、觉醒词缀、重造词缀……）；大多数没有理由的不挂单，其余低价出售。鞋子还必须有移动速度。0：任何物品都挂单。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "farmerPercent": {
+      "type": "integer",
+      "default": 30,
+      "min": 0,
+      "max": 100,
+      "label": "农夫与工匠（占挂单比例）",
+      "description": "新挂单中，来自专刷某类内容（盗贼、深渊、Boss、军团、枯萎）或制作的玩家占比。0：没有，所有挂单都是普通掉落。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "crafterPercent": {
+      "type": "integer",
+      "default": 100,
+      "min": 0,
+      "max": 500,
+      "label": "工匠（占常规数量的比例）",
+      "description": "这些卖家中工匠（业余、熟练、专家、镜级）相对内容农夫的比例。100：按默认调校（约 10 个里有 6 个是工匠）；200：工匠翻倍；0：只有农夫。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "altArtOneIn": {
+      "type": "integer",
+      "default": 3333,
+      "min": 0,
+      "max": 10000000,
+      "label": "异界美术：每 N 件 1 件",
+      "description": "每 N 件暗金挂单中有 1 件是异界美术版本，按收藏家价格出售。0：没有。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "reflectedOneIn": {
+      "type": "integer",
+      "default": 1000,
+      "min": 0,
+      "max": 1000000,
+      "label": "映世雾：每 N 件 1 件",
+      "description": "每 N 件可映世的稀有戒指和项链中有 1 件是映世雾产物：镜化，带更强词缀和一些负面词缀。0：没有。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "buggedOneIn": {
+      "type": "integer",
+      "default": 35000,
+      "min": 0,
+      "max": 10000000,
+      "label": "异常物品：每 N 件 1 件",
+      "description": "每 N 件挂单中有 1 件是游戏本不该产出的东西：戒指上的深渊插槽、长在错误基底上的词缀、超出数值范围的 roll、4 词缀 Simplex 项链、又势力又合成……按收藏家价格出售。0：没有。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "tickSeconds": {
+      "type": "integer",
+      "default": 5,
+      "min": 1,
+      "max": 30,
+      "label": "市集刷新间隔（秒）",
+      "description": "市集运行间隔：模拟买家、补货、过期、动态市集和数据库保存。间隔越长：CPU 占用和磁盘写入越少；成交仍会准时发生，只是最多延迟这么多秒。",
+      "when": {
+        "autostart": true,
+        "performance": "custom"
+      },
+      "advanced": true
+    },
+    "revalueMinutes": {
+      "type": "integer",
+      "default": 10,
+      "min": 0,
+      "max": 120,
+      "label": "动态市集轮次（分钟）",
+      "description": "每 N 分钟对所有挂单重新估值一次（价格跟随联盟日和供过于求）。越长：每次 tick 的 CPU 占用越低，价格跟随市场越慢。0：关闭，报价保持挂单价格。",
+      "when": {
+        "autostart": true,
+        "performance": "custom"
+      },
+      "advanced": true
+    },
+    "memoryLimitMb": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 16384,
+      "step": 256,
+      "unit": "MB",
+      "label": "服务端内存上限（MB）",
+      "description": "LE.trade 服务端 JavaScript 堆可使用的最大内存。0：使用 Node 默认限制。若对报价数来说太低，服务端会因内存不足在 server.log 中报错退出：此时请降低「市集报价上限」或调高此值。",
+      "when": {
+        "autostart": true,
+        "performance": "custom"
+      },
+      "advanced": true
+    },
+    "historyDays": {
+      "type": "integer",
+      "default": 7,
+      "min": 1,
+      "max": 60,
+      "unit": "days",
+      "label": "价格历史（天）",
+      "description": "市集保留多少天的逐小时价格历史（价格图表）。越少：数据库越小。",
+      "when": {
+        "autostart": true,
+        "performance": "custom"
+      },
+      "advanced": true
+    },
+    "faustusExchange": {
+      "type": "bool",
+      "default": true,
+      "label": "Faustus 按 LE.trade 行情交易",
+      "description": "Faustus 通货兑换按流放之路 3.29（Allflame）价格、以市集联盟当日行情交易每种通货，每件物品每个联盟略有不同（±10%），稀有通货只在真正出现的日期起交易。请同时关闭 liveeconomy 模组。关闭时：兑换使用自己的汇率（liveeconomy 或 LocalExile 的）。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "asyncWindow": {
+      "type": "bool",
+      "default": true,
+      "label": "购买时使用商人窗口",
+      "description": "Faustus 的「购买物品」会打开游戏的商人窗口（异步交易）。关闭时：使用普通商人窗口，用于商人窗口异常时。",
+      "advanced": true
+    },
+    "clientRateLimitOff": {
+      "type": "bool",
+      "default": true,
+      "label": "关闭客户端市集频率限制",
+      "description": "游戏客户端限制市集搜索和获取的频率，请求还没到服务端就被「Rate limit exceeded」拦下。开启：模组会修改 LocalExile 自带客户端副本 Client\\Game.patched.exe 的 5 个字节，使限制永不触发（不改动 Game.exe 和 Content.ggpk）。关闭：恢复原始字节。下次启动 LocalExile 时生效（客户端必须未运行）。",
+      "applies": "restart"
+    },
+    "lan": {
+      "type": "bool",
+      "default": false,
+      "label": "允许局域网访问",
+      "description": "局域网内其他电脑也能打开 LE.trade。关闭：仅本机可访问。",
+      "when": {
+        "autostart": true
+      },
+      "advanced": true
+    }
+  }
+}
