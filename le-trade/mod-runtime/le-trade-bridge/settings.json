@@ -28,6 +28,26 @@
         "autostart": true
       }
     },
+    "overlay": {
+      "type": "bool",
+      "default": true,
+      "label": "查价悬浮层（Ctrl+D）",
+      "description": "随市集启动 LE.trade 的查价悬浮层：游戏里对着物品按 Ctrl+D，显示它的 LE.trade 公允价值、可当作搜索过滤的词缀，以及最便宜的报价；Ctrl+Alt+D 让卡片保持打开。支持 Windows（WebView2）与 Linux（WebKitGTK、X11/XWayland；纯 Wayland 会话下改用 Ctrl+C 打开）。也可以在任意浏览器打开 http://localhost:<端口>/overlay 粘贴物品。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "overlayClipboardWatch": {
+      "type": "bool",
+      "default": false,
+      "label": "复制物品时打开悬浮层（Ctrl+C）",
+      "description": "游戏内复制物品（Ctrl+C）时也打开悬浮层，不必按 Ctrl+D。在无法使用全局热键的环境（纯 Wayland 的 Linux 会话）下始终开启。",
+      "when": {
+        "autostart": true,
+        "overlay": true
+      },
+      "advanced": true
+    },
     "performance": {
       "type": "choice",
       "default": "normal",
@@ -63,10 +83,8 @@
       "label": "市集报价上限",
       "description": "限制市集保留的生成报价数量（市场规模 4 时，联盟阶段从第 1 天的 10,000 条到后期 100,000 条）。报价越少：每次 tick 的内存和 CPU 占用越低、启动越快、数据库越小，但搜索结果也越少。补货和各暗金副本数量也会随之减少。降低上限后，多余报价会在下次服务端启动时清除。",
       "when": {
-        "autostart": true,
-        "performance": "custom"
-      },
-      "advanced": true
+        "autostart": true
+      }
     },
     "marketSize": {
       "type": "integer",
@@ -88,6 +106,17 @@
       "max": 1000,
       "label": "市集时间流速（×现实时间）",
       "description": "市集联盟日推进速度：1 = 现实 1 天对应联盟 1 天，2 = 两倍速，0 = 停止。游戏内命令：/letrade time、/letrade day <n> [fresh]、/letrade speed <x>、/letrade pause、/letrade resume、/letrade time reset。农夫和工匠从各自的联盟日开始出现（专家工匠第 7 天、终极 Boss 第 10 天、镜级第 14 天）。",
+      "when": {
+        "autostart": true
+      }
+    },
+    "maxRestock": {
+      "type": "integer",
+      "default": 0,
+      "min": 0,
+      "max": 10000,
+      "label": "每分钟最多新增挂单",
+      "description": "市集每分钟最多上架多少个新报价（联盟阶段每分钟 40～400 个，市场规模越大越多）。调低可让库存变化更慢、每次 tick 的负担更小。0：跟随联盟阶段自身的节奏。",
       "when": {
         "autostart": true
       }
