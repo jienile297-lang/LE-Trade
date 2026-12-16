@@ -41982,7 +41982,7 @@ async function registerWebUi(app2, opts) {
       const rel = req.params["*"];
       const file4 = normalize(join7(DIST, "assets", rel));
       if (!file4.startsWith(normalize(join7(DIST, "assets")) + sep) || !existsSync3(file4)) return reply.code(404).send({ error: "not found" });
-      return reply.type(TYPES[file4.split(".").pop().toLowerCase()] ?? "application/octet-stream").header("cache-control", "public, max-age=31536000, immutable").send(await readFile(file4));
+      return reply.type(TYPES[file4.split(".").pop().toLowerCase()] ?? "application/octet-stream").header("cache-control", "no-cache").send(await readFile(file4));
     });
   }
   const send = (name) => async (req, reply) => reply.type("text/html; charset=utf-8").header("cache-control", "no-store").send(await page(name, req.url));
@@ -41999,7 +41999,7 @@ async function registerWebUi(app2, opts) {
     const path = decodeURIComponent(q >= 0 ? url.slice(0, q) : url);
     const body = await icon(path, q >= 0 ? url.slice(q) : "", (m) => req.log.info(m));
     if (!body) return reply.code(404).send({ error: "not mirrored" });
-    return reply.type(TYPES[path.split(".").pop().toLowerCase()] ?? "application/octet-stream").header("cache-control", "public, max-age=31536000, immutable").send(body);
+    return reply.type(TYPES[path.split(".").pop().toLowerCase()] ?? "application/octet-stream").header("cache-control", "no-cache").send(body);
   });
 }
 
@@ -48680,7 +48680,8 @@ function toGiveSpec(item) {
   if (!base) throw new SpecError(`unknown base "${item.baseType}"`);
   const explicits = (item.mods ?? []).slice().sort((a, b) => Number(!!b.fractured) - Number(!!a.fractured));
   const mods = [
-    ...(item.enchants ?? []).map((m) => modOf(m, "enchant")),
+    ...(item.enchants ?? []).map((m) => modOf(m.id === "JewelExpansionPassiveNodes"
+      ? { ...m, values: m.values.map((v, i) => i === 0 && v > 0 ? v + 1 : v) } : m, "enchant")),
     ...(item.implicits ?? []).map((m) => modOf(m, "implicit")),
     ...explicits.map((m) => modOf(m, m.kind === "implicit" ? "implicit" : "explicit"))
   ];
