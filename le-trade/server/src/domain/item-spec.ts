@@ -56,7 +56,10 @@ export function toGiveSpec(item: Item): GiveSpec {
   // Fractured mods must be the first explicits: /item_give fractures the first n.
   const explicits = (item.mods ?? []).slice().sort((a, b) => Number(!!b.fractured) - Number(!!a.fractured))
   const mods: GiveSpecMod[] = [
-    ...(item.enchants ?? []).map(m => modOf(m, 'enchant')),
+    // LocalExile stores the cluster theme as PassiveTreeExpansionSkills row + 1 (0 = no theme);
+    // our catalog uses the 0-based row, so shift it when handing the mod to the game.
+    ...(item.enchants ?? []).map(m => modOf(m.id === 'JewelExpansionPassiveNodes'
+      ? { ...m, values: m.values.map((v, i) => i === 0 && v > 0 ? v + 1 : v) } : m, 'enchant')),
     ...(item.implicits ?? []).map(m => modOf(m, 'implicit')),
     ...explicits.map(m => modOf(m, m.kind === 'implicit' ? 'implicit' : 'explicit')),
   ]

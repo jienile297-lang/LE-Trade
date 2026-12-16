@@ -81,9 +81,10 @@ export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }
       const rel = (req.params as { '*': string })['*']
       const file = normalize(join(DIST, 'assets', rel))
       if (!file.startsWith(normalize(join(DIST, 'assets')) + sep) || !existsSync(file)) return reply.code(404).send({ error: 'not found' })
-      // Built assets carry a content hash in their name.
+      // Local zh builds patch dist assets in place (same filename), so immutable
+      // caching would keep serving the old JS after a translation fix.
       return reply.type(TYPES[file.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream')
-        .header('cache-control', 'public, max-age=31536000, immutable').send(await readFile(file))
+        .header('cache-control', 'no-cache').send(await readFile(file))
     })
   }
 
@@ -100,8 +101,8 @@ export async function registerWebUi(app: FastifyInstance, opts: { dev: boolean }
     const path = decodeURIComponent(q >= 0 ? url.slice(0, q) : url)
     const body = await icon(path, q >= 0 ? url.slice(q) : '', m => req.log.info(m))
     if (!body) return reply.code(404).send({ error: 'not mirrored' })
-    // Icon paths carry a content hash: the browser may keep them for good.
+    // Same reason as /assets/*: local zh patches can reuse the hashed path.
     return reply.type(TYPES[path.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream')
-      .header('cache-control', 'public, max-age=31536000, immutable').send(body)
+      .header('cache-control', 'no-cache').send(body)
   })
 }
